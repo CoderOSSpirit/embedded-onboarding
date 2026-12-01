@@ -1,105 +1,82 @@
-	.section	__TEXT,__text,regular,pure_instructions
-	.build_version macos, 15, 0	sdk_version 15, 5
-	.globl	_main                           ; -- Begin function main
-	.p2align	2
-_main:                                  ; @main
-	.cfi_startproc
-; %bb.0:
-	sub	sp, sp, #64
-	stp	x29, x30, [sp, #48]             ; 16-byte Folded Spill
-	add	x29, sp, #48
-	.cfi_def_cfa w29, 16
-	.cfi_offset w30, -8
-	.cfi_offset w29, -16
-	stur	wzr, [x29, #-4]
-	stur	w0, [x29, #-8]
-	stur	x1, [x29, #-16]
-	adrp	x0, l_.str@PAGE
-	add	x0, x0, l_.str@PAGEOFF
-	bl	_printf
-	mov	x9, sp
-	mov	x8, #7                          ; =0x7
-	str	x8, [x9]
-	adrp	x0, l_.str.1@PAGE
-	add	x0, x0, l_.str.1@PAGEOFF
-	bl	_printf
-	adrp	x0, l_.str.2@PAGE
-	add	x0, x0, l_.str.2@PAGEOFF
-	bl	_printf
-	ldur	w8, [x29, #-8]
-	subs	w8, w8, #1
-	b.le	LBB0_6
-	b	LBB0_1
-LBB0_1:
-	ldur	w8, [x29, #-8]
-	mov	w9, #1                          ; =0x1
-	str	w9, [sp, #24]                   ; 4-byte Folded Spill
-	subs	w10, w8, #1
-	mov	x9, sp
-                                        ; implicit-def: $x8
-	mov	x8, x10
-	str	x8, [x9]
-	adrp	x0, l_.str.3@PAGE
-	add	x0, x0, l_.str.3@PAGEOFF
-	bl	_printf
-	ldr	w8, [sp, #24]                   ; 4-byte Folded Reload
-	stur	w8, [x29, #-20]
-	b	LBB0_2
-LBB0_2:                                 ; =>This Inner Loop Header: Depth=1
-	ldur	w8, [x29, #-20]
-	ldur	w9, [x29, #-8]
-	subs	w8, w8, w9
-	b.ge	LBB0_5
-	b	LBB0_3
-LBB0_3:                                 ;   in Loop: Header=BB0_2 Depth=1
-	ldur	w8, [x29, #-20]
-	mov	x10, x8
-	ldur	x8, [x29, #-16]
-	ldursw	x9, [x29, #-20]
-	ldr	x8, [x8, x9, lsl #3]
-	mov	x9, sp
-	str	x10, [x9]
-	str	x8, [x9, #8]
-	adrp	x0, l_.str.4@PAGE
-	add	x0, x0, l_.str.4@PAGEOFF
-	bl	_printf
-	b	LBB0_4
-LBB0_4:                                 ;   in Loop: Header=BB0_2 Depth=1
-	ldur	w8, [x29, #-20]
-	add	w8, w8, #1
-	stur	w8, [x29, #-20]
-	b	LBB0_2
-LBB0_5:
-	b	LBB0_7
-LBB0_6:
-	adrp	x0, l_.str.5@PAGE
-	add	x0, x0, l_.str.5@PAGEOFF
-	bl	_printf
-	b	LBB0_7
-LBB0_7:
-	mov	w0, #0                          ; =0x0
-	ldp	x29, x30, [sp, #48]             ; 16-byte Folded Reload
-	add	sp, sp, #64
+	.file	"example.c"
+	.text
+	.section .rdata,"dr"
+.LC0:
+	.ascii "Hello, world!\0"
+.LC1:
+	.ascii "The sum of 3 and 4 is: %d\12\0"
+.LC2:
+	.ascii "Debug mode is disabled.\0"
+.LC3:
+	.ascii "You provided %d argument(s):\12\0"
+.LC4:
+	.ascii "Argument %d: %s\12\0"
+	.align 8
+.LC5:
+	.ascii "No additional arguments provided.\0"
+	.text
+	.globl	main
+	.def	main;	.scl	2;	.type	32;	.endef
+	.seh_proc	main
+main:
+	pushq	%rbp
+	.seh_pushreg	%rbp
+	movq	%rsp, %rbp
+	.seh_setframe	%rbp, 0
+	subq	$48, %rsp
+	.seh_stackalloc	48
+	.seh_endprologue
+	movl	%ecx, 16(%rbp)
+	movq	%rdx, 24(%rbp)
+	call	__main
+	leaq	.LC0(%rip), %rax
+	movq	%rax, %rcx
+	call	puts
+	leaq	.LC1(%rip), %rax
+	movl	$7, %edx
+	movq	%rax, %rcx
+	call	printf
+	leaq	.LC2(%rip), %rax
+	movq	%rax, %rcx
+	call	puts
+	cmpl	$1, 16(%rbp)
+	jle	.L2
+	movl	16(%rbp), %eax
+	leal	-1(%rax), %edx
+	leaq	.LC3(%rip), %rax
+	movq	%rax, %rcx
+	call	printf
+	movl	$1, -4(%rbp)
+	jmp	.L3
+.L4:
+	movl	-4(%rbp), %eax
+	cltq
+	leaq	0(,%rax,8), %rdx
+	movq	24(%rbp), %rax
+	addq	%rdx, %rax
+	movq	(%rax), %rdx
+	movl	-4(%rbp), %eax
+	leaq	.LC4(%rip), %rcx
+	movq	%rdx, %r8
+	movl	%eax, %edx
+	call	printf
+	addl	$1, -4(%rbp)
+.L3:
+	movl	-4(%rbp), %eax
+	cmpl	16(%rbp), %eax
+	jl	.L4
+	jmp	.L5
+.L2:
+	leaq	.LC5(%rip), %rax
+	movq	%rax, %rcx
+	call	puts
+.L5:
+	movl	$0, %eax
+	addq	$48, %rsp
+	popq	%rbp
 	ret
-	.cfi_endproc
-                                        ; -- End function
-	.section	__TEXT,__cstring,cstring_literals
-l_.str:                                 ; @.str
-	.asciz	"Hello, world!\n"
-
-l_.str.1:                               ; @.str.1
-	.asciz	"The sum of 3 and 4 is: %d\n"
-
-l_.str.2:                               ; @.str.2
-	.asciz	"Debug mode is disabled.\n"
-
-l_.str.3:                               ; @.str.3
-	.asciz	"You provided %d argument(s):\n"
-
-l_.str.4:                               ; @.str.4
-	.asciz	"Argument %d: %s\n"
-
-l_.str.5:                               ; @.str.5
-	.asciz	"No additional arguments provided.\n"
-
-.subsections_via_symbols
+	.seh_endproc
+	.def	__main;	.scl	2;	.type	32;	.endef
+	.ident	"GCC: (Rev7, Built by MSYS2 project) 16.2.0"
+	.def	puts;	.scl	2;	.type	32;	.endef
+	.def	printf;	.scl	2;	.type	32;	.endef

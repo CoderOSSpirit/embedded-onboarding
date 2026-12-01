@@ -61,3 +61,45 @@ dkms.conf
 section-02/s-exercises/exercise4/vault.c
 section-02/s-exercises/exercise4/Makefile
 !section-02/s-exercises/exercise4/vault.elf
+
+# Build directories
+build/
+Debug/
+Release/
+
+# Compiled object, dependency, and binary files
+*.o
+*.d
+*.su
+*.cyclo
+*.elf
+*.bin
+*.hex
+*.srec
+*.list
+*.map
+*.a
+*.so
+*.exe
+*.out
+
+# CMake / compile commands (if generated)
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+
+# IDE / Editor metadata
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/c_cpp_properties.json
+.metadata/
+.settings/
+*.launch
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+desktop.ini
