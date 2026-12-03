@@ -14,7 +14,7 @@ int add_allocation(size_t size_allocation);
  * @brief function to remove memory allocation and metadata from array 
  * based on the unique identifier given when allocation was created
  */
-Allocation* remove_allocation(int id);
+int remove_allocation(int id);
 
 
 /**
