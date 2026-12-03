@@ -38,15 +38,22 @@ int add_allocation(size_t size_allocation) {
 }
 
 /**
+ * @note This frees the array from memory if the user wants to reset it
+ */
+void delete_array() {
+    free(global_array);
+}
+
+/**
  * @brief This function takes a unique id, finds the memory allocation in array, and deletes it
  * @note This function removes from the dynamic array by finding the struct based on id
  *       and returns the struct that is deleted as a pointer
  * 
  * @param id is the unique identifier given when the struct is initially added to the array
  * 
- * @retval Returns the deleted struct or null if no struct is found
+ * @retval Returns -1 if no struct found, and 1 if the struct is found
  */
-Allocation* remove_allocation(int id) {
+int remove_allocation(int id) {
     int size = sizeof(global_array)/sizeof(global_array[0]);
     for (int i = 0; i < size; i++) {
         Allocation* temp = &global_array[i];
@@ -54,12 +61,19 @@ Allocation* remove_allocation(int id) {
             memmove(&global_array[i], &global_array[i+1], (size - i - 1) * sizeof(global_array[0]));
             size--;
             itemcount--;
-            return temp;
+            free(temp);
+            return 1;
         }
     }
-    return NULL;
+    return -1;
 }
 
+/**
+ * @brief This function prints all memory allocations stored in the dynamic array
+ * 
+ * @note This function takes no parameters and returns nothing: it simply prints out all
+ *       the currently stored memory allocations
+ */
 void print_allocations() {
     int size = sizeof(global_array)/sizeof(global_array[0]);
     for (int i = 0; i < size; i++) {
@@ -76,6 +90,9 @@ void print_allocations() {
     }
 }
 
+/**
+ * @note This creates an initial global array where all the structs will be stored
+ */
 void init_array(size_t size) {
     global_array = malloc(size * sizeof(Allocation));
     if (global_array == NULL) {

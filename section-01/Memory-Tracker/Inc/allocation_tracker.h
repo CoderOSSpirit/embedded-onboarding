@@ -22,4 +22,14 @@ Allocation* remove_allocation(int id);
  */
 void print_allocations ();
 
+/**
+ * @brief Function frees dynamically allocated array from memory
+ */
+void delete_array();
+
+/**
+ * @brief Function initializes array with the requested size from the user
+ */
+void init_array(size_t size);
+
 #endif
