@@ -14,6 +14,8 @@ int main(void) {
     print_allocations();
     remove_allocation(two);
     print_allocations();
+    remove_allocation(one);
+    remove_allocation(three);
     delete_array();
     return 0;
 }

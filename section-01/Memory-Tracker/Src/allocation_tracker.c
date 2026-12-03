@@ -1,67 +1,87 @@
-
 #include "../Inc/allocation_tracker.h"
 #include "../Inc/main.h"
-#include <stddef.h>
-#include <string.h>
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
 
-Allocation *global_array = NULL;
-int capacity = 0;
-int itemcount = 0; //this will also function as id
+static Allocation *global_array;
+static size_t capacity;
+static size_t itemcount;
+static int next_id = 1;
 
 /**
- * @brief This function tracks memory allocation for the user
- * @note This function will create a struct, add it to a dynamic array, resizing that array if needed, and return an id so it can be looked up later
- * Its address and size are stored in the struct, allowing for memory usage to be easily tracked
+ * @brief Function to add a new allocation to the array to be tracked
+ * @note This function reallocates the array to include more capacity if needed and returns -1 if it failed
  * 
- * @param size_allocation specifies the size of the new memory allocation so allocation can properly be tracked
+ * @param This takes a parameter of size_t of how much memory the new object will take up
  * 
- * @retval This returns an assigned id, which is created by starting at zero and incrementing every time a new memory allocation is tracked.
- *          This id is important for removal and lookup later
+ * @retval This returns -1 if the method fails and the id number if the allocation is successful
+ *
  */
 int add_allocation(size_t size_allocation) {
-    Allocation temp;
-    temp.size = size_allocation;
-    temp.addr = &temp;
+
     if (itemcount == capacity) {
-        capacity = (capacity == 0) ? 2 : capacity * 2;
-        Allocation* i = realloc(global_array, capacity * sizeof(Allocation));
-        if (i == NULL) {
-            printf("Memory allocation failed.\n");
-            return;
+        size_t new_capacity = capacity == 0 ? 2 : capacity * 2;
+        if (new_capacity < capacity ||
+            new_capacity > (size_t)-1 / sizeof(*global_array)) {
+            fprintf(stderr, "Allocation tracker capacity overflow.\n");
+            return -1;
         }
-        global_array = i;
+
+        Allocation *new_array = realloc(global_array, new_capacity * sizeof(*global_array));
+        if (new_array == NULL) {
+            perror("Unable to grow allocation tracker");
+            return -1;
+        }
+        global_array = new_array;
+        capacity = new_capacity;
     }
+
+    void *address = size_allocation == 0 ? NULL : malloc(size_allocation);
+    if (size_allocation != 0 && address == NULL) {
+        perror("Unable to allocate tracked memory");
+        return -1;
+    }
+
+    int id = next_id++;
+    global_array[itemcount].id = id;
+    global_array[itemcount].size = size_allocation;
+    global_array[itemcount].addr = address;
     itemcount++;
-    temp.id = itemcount;
-    global_array[itemcount] = temp;
-    return itemcount;
+    return id;
 }
 
 /**
- * @note This frees the array from memory if the user wants to reset it
+ * @brief This deletes the array by freeing up the address pointer within the struct and then freeing up the memory that the array
+ *        itself takes
  */
-void delete_array() {
+void delete_array(void) {
+    for (size_t i = 0; i < itemcount; i++) {
+        free(global_array[i].addr);
+    }
     free(global_array);
+    global_array = NULL;
+    capacity = 0;
+    itemcount = 0;
+    next_id = 1;
 }
 
 /**
- * @brief This function takes a unique id, finds the memory allocation in array, and deletes it
- * @note This function removes from the dynamic array by finding the struct based on id
- *       and returns the struct that is deleted as a pointer
+ * @brief This removes a memory allocation by finding it with the id passed in from the user
  * 
- * @param id is the unique identifier given when the struct is initially added to the array
+ * @param This is an integer which is the id assigned when the struct is first added to the array and is passed back to the user
  * 
- * @retval Returns -1 if no struct found, and 1 if the struct is found
+ * @retval This returns 1 if the function runs successfully, and -1 if it is unsuccessful
  */
+
 int remove_allocation(int id) {
-    int size = sizeof(global_array)/sizeof(global_array[0]);
-    for (int i = 0; i < size; i++) {
-        Allocation* temp = &global_array[i];
-        if (temp -> id == id) {
-            memmove(&global_array[i], &global_array[i+1], (size - i - 1) * sizeof(global_array[0]));
-            size--;
+    for (size_t i = 0; i < itemcount; i++) {
+        if (global_array[i].id == id) {
+            free(global_array[i].addr);
+            for (size_t j = i + 1; j < itemcount; j++) {
+                global_array[j - 1] = global_array[j];
+            }
             itemcount--;
-            free(temp);
             return 1;
         }
     }
@@ -69,34 +89,36 @@ int remove_allocation(int id) {
 }
 
 /**
- * @brief This function prints all memory allocations stored in the dynamic array
- * 
- * @note This function takes no parameters and returns nothing: it simply prints out all
- *       the currently stored memory allocations
+ * @brief This prints out all the current memory allocations
  */
-void print_allocations() {
-    int size = sizeof(global_array)/sizeof(global_array[0]);
-    for (int i = 0; i < size; i++) {
-        Allocation temp = global_array[i];
-        printf("Allocation: ");
-        printf("%d", i);
-        printf(", id: ");
-        printf("%d", temp.id);
-        printf(", size: ");
-        printf("%d", temp.size);
-        printf(", memory address: ");
-        printf("%d", temp.addr);
-        printf("\n");
+void print_allocations(void) {
+    for (size_t i = 0; i < itemcount; i++) {
+        printf("Allocation: %zu, id: %d, size: %zu, memory address: %p\n",
+               i, global_array[i].id, global_array[i].size,
+               global_array[i].addr);
     }
 }
 
 /**
- * @note This creates an initial global array where all the structs will be stored
+ * @brief This initializes the array so it can be created as a global variable
+ * @note This function must be called in main to work correctly
+ * 
+ * @param User can specify the initial size of the array that they want
  */
 void init_array(size_t size) {
-    global_array = malloc(size * sizeof(Allocation));
+    delete_array();
+    if (size == 0) {
+        return;
+    }
+    if (size > (size_t)-1 / sizeof(*global_array)) {
+        fprintf(stderr, "Allocation tracker capacity overflow.\n");
+        exit(EXIT_FAILURE);
+    }
+
+    global_array = malloc(size * sizeof(*global_array));
     if (global_array == NULL) {
         perror("Failed to allocate memory");
-        exit(1);
+        exit(EXIT_FAILURE);
     }
+    capacity = size;
 }
