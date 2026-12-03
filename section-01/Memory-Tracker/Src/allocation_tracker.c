@@ -60,8 +60,20 @@ Allocation* remove_allocation(int id) {
     return NULL;
 }
 
-void print_allocation(int id) {
-
+void print_allocations() {
+    int size = sizeof(global_array)/sizeof(global_array[0]);
+    for (int i = 0; i < size; i++) {
+        Allocation temp = global_array[i];
+        printf("Allocation: ");
+        printf("%d", i);
+        printf(", id: ");
+        printf("%d", temp.id);
+        printf(", size: ");
+        printf("%d", temp.size);
+        printf(", memory address: ");
+        printf("%d", temp.addr);
+        printf("\n");
+    }
 }
 
 void init_array(size_t size) {
